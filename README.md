@@ -6,6 +6,24 @@
 
 Production-grade explainable ML component for credit default risk assessment using Home Credit Default Risk (SE4AI 2026-2027).
 
+## Dataset & Access (No Redistribution)
+
+This project uses `application_train.csv` from the **Home Credit Default Risk** dataset on Kaggle (`307,511` rows × `122` columns, binary target `TARGET`).
+
+> [!IMPORTANT]
+> Under the [Kaggle Competition Rules](https://www.kaggle.com/competitions/home-credit-default-risk/rules), competition data files must **not** be redistributed publicly. Accordingly, `data/` is excluded via `.gitignore`.
+
+To reproduce locally:
+1. Accept the competition rules at <https://www.kaggle.com/competitions/home-credit-default-risk/data>.
+2. Download `application_train.csv` and place it at `data/raw/application_train.csv`.
+
+## Course Milestones (SEAES-CS2627)
+
+### Milestone 1 — Inception
+- **Project structure & dependency management:** Standardized via Cookiecutter Data Science and `uv` ([pyproject.toml](pyproject.toml), [uv.lock](uv.lock), [riskscope/](riskscope/)).
+- **Problem framing & ML Canvas:** Defined value proposition, imbalanced evaluation metrics (ROC-AUC, PR-AUC), feature/leakage/fairness boundaries, and EU AI Act High-Risk context in [docs/ml_canvas.md](docs/ml_canvas.md).
+- **Git workflow:** Feature/milestone branch workflow (`main` + `milestone-1` PRs).
+
 ## Project Organization
 
 ```
