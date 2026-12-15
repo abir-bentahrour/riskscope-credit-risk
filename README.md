@@ -4,7 +4,22 @@
     <img src="https://img.shields.io/badge/CCDS-Project%20template-328F97?logo=cookiecutter" />
 </a>
 
-Production-grade explainable ML component for credit default risk assessment using Home Credit Default Risk (SE4AI 2026-2027).
+Production-grade explainable ML component for credit default risk assessment using Bondora Public Loan Data (SE4AI 2026-2027).
+
+## Dataset & Access
+
+This project uses `LoanData.csv` from **Bondora Public Reports** (`409,951` European consumer loan records × `97` columns; `266,482` completed loans with `Status` ∈ `{Repaid, Late}`).
+
+To obtain the dataset:
+1. Download the public LoanData CSV from <https://www.bondora.com/en/public-reports> (or your local copy of `LoanData.csv`).
+2. Place it at `data/raw/LoanData.csv` (excluded from Git via `.gitignore` and tracked via DVC in Milestone 2).
+
+## Course Milestones (SEAES-CS2627)
+
+### Milestone 1 — Inception
+- **Project structure & dependency management:** Standardized via Cookiecutter Data Science and `uv` ([pyproject.toml](pyproject.toml), [uv.lock](uv.lock), [riskscope/](riskscope/)).
+- **Problem framing & ML Canvas:** Defined value proposition, evaluation metrics (ROC-AUC, PR-AUC, Brier Score), anti-leakage/fairness boundaries, and EU AI Act High-Risk context in [docs/ml_canvas.md](docs/ml_canvas.md) ([PDF version](docs/ml_canvas.pdf)).
+- **Git workflow:** Feature/milestone branch workflow (`main` + `milestone-1` PRs).
 
 ## Project Organization
 
