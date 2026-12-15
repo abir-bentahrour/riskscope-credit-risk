@@ -1,91 +1,62 @@
-# ML Canvas — RiskScope: Explainable AI for Credit Risk Assessment
+# Machine Learning Canvas v1.2 — RiskScope
 
-> Based on the official **ML Canvas v1.2** framework (SEAES-CS2627, Milestone 1 — Inception).
-
----
-
-## 1. Value Proposition
-- **Problem:** Consumer lending platforms and financial institutions face significant default losses when approving high-risk loans, while rigid heuristic rules reject creditworthy borrowers.
-- **Solution:** **RiskScope** is an explainable ML decision-support component that estimates a loan applicant's default probability ($P(\text{Status} = \text{Late} \mid x)$) at origination time and provides per-applicant SHAP feature attributions so a human loan officer can inspect the exact risk drivers.
-- **End Users:** Credit risk analysts and loan officers reviewing individual applications (via FastAPI, MCP server tool, or interactive UI).
-- **Regulatory Context (EU AI Act):** Creditworthiness assessment in Europe is classified as **High-Risk AI** under Regulation (EU) 2024/1689. RiskScope is explicitly designed as a **human-in-the-loop** decision-support tool, never an automated rejection system.
+- **Designed for:** RiskScope – Credit Risk Assessment (SE4AI 2026–2027)
+- **Designed by:** Abir Bentahrour
+- **Date:** 2026-12-15
+- **Iteration:** 1
 
 ---
 
-## 2. ML Task & Prediction
-- **Task Type:** Supervised **Binary Classification** on completed loans (`Status` ∈ `{Repaid, Late}`; ongoing `Current` loans are excluded from training/evaluation).
-- **Target Definition:**
-  - `0` — `Repaid` (`157,358` completed loans, `59.05%`).
-  - `1` — `Late` (`109,124` completed loans, `40.95%`).
-- **Model Output:**
-  - Calibrated default probability $P(\text{default} \mid x) \in [0, 1]$.
-  - Risk band (`Low` / `Medium` / `High`) based on configurable decision thresholds.
-  - Top local feature contributions (SHAP values) explaining each prediction.
+## Value Proposition
+- **End beneficiary & pain points:** Loan officers and credit analysts who need to review many consumer loan applications quickly without missing risky borrowers or unfairly rejecting reliable ones.
+- **Workflow & interfaces:** Integrates into the loan review workflow as a decision-support tool. Analysts submit an applicant's profile through a web API (`POST /predict`), an interactive Gradio form, or an MCP tool, and receive a default probability together with the main reasons behind the score.
+
+## Prediction Task
+- **Type of task:** Binary classification.
+- **Entity:** An individual consumer loan application at the moment it is submitted.
+- **Possible outcomes:** `0` = Repaid (59.05% of completed loans), `1` = Late / Default (40.95% of completed loans). Ongoing `Current` loans are excluded because their final outcome is not known yet.
+- **When outcomes are observed:** At the end of the loan lifecycle, once the loan is fully repaid or enters late/default status.
+
+## Decisions
+- **Turning predictions into actions:** The predicted probability of default $P(\text{Late})$ maps to three review levels:
+  - **Low risk** ($< 0.30$): standard approval check.
+  - **Medium risk** ($0.30$ – $0.60$): analyst checks the top contributing factors (e.g., debt-to-income ratio, interest rate, income) and may ask for extra proof of income.
+  - **High risk** ($\ge 0.60$): escalated for manual review by a senior underwriter. No application is rejected automatically without human review.
+
+## Impact Simulation
+- **Cost / gain of decisions:** Approving a loan that defaults costs the unpaid principal and interest (false negative), whereas rejecting a good borrower loses interest revenue (false positive). Missing a default is more costly than flagging a borderline case for human review.
+- **Pre-deployment simulation data:** Stratified holdout test split from `LoanData.csv` (completed loans only).
+- **Deployment criteria:** Higher ROC-AUC and PR-AUC than a simple baseline (Logistic Regression), well-calibrated probabilities (Brier score), and inference latency under 500 ms.
+- **Fairness constraints:** `Gender` is excluded from training features and we check false-positive / false-negative rates across `Gender`, `Country`, and `Age` groups before deployment.
+
+## Making Predictions
+- **Batch or real time:** Real-time predictions for individual loan applications, plus offline batch scoring during evaluation.
+- **Frequency:** On demand whenever an analyst reviews a new loan application.
+- **Time budget:** Under 500 ms per request (preprocessing + model inference + local explanation).
+- **Compute resources:** Single CPU container (FastAPI + scikit-learn/LightGBM pipeline).
+
+## Data Sources
+- **Source:** Public loan-level dataset `LoanData.csv` published by Bondora (`https://www.bondora.com/en/public-reports`), covering 409,951 European consumer loans across FI, EE, ES, NL, and SK (266,482 completed loans with `Status` in `{Repaid, Late}`).
+
+## Data Collection
+- **Initial set:** Historical CSV export (`LoanData.csv`, 97 columns) stored locally in `data/raw/` and versioned with DVC (excluded from Git).
+- **Updating data:** Periodic snapshots of newly completed loans from Bondora public reports, tracked as new DVC versions so every dataset state stays reproducible.
+
+## Features
+- **Representations at prediction time:** Only information available at loan origination: loan terms (`AppliedAmount`, `Amount`, `Interest`, `LoanDuration`, `MonthlyPayment`), borrower finances (`IncomeTotal`, `ExistingLiabilities`, `LiabilitiesTotal`, `DebtToIncome`, `FreeCash`), profile (`Age`, `Country`, `Education`, `EmploymentDurationCurrentEmployer`, `OccupationArea`, `HomeOwnershipType`, `VerificationType`, `NewCreditCustomer`), and prior history (`NoOfPreviousLoansBeforeLoan`, `AmountOfPreviousLoansBeforeLoan`, `PreviousRepaymentsBeforeLoan`).
+- **Transformations & exclusions:** Derived ratios (`AppliedAmount / IncomeTotal`, `MonthlyPayment / IncomeTotal`), imputation + scaling + one-hot encoding in a shared `ColumnTransformer`. Post-origination columns (`DefaultDate`, `PrincipalRecovery`, `WorseLateCategory`, etc.) and `Gender` are removed to avoid data leakage and direct gender bias.
+
+## Building Models
+- **Models in production:** One primary classification pipeline (e.g., gradient boosting / tree ensemble) tracked and versioned in MLflow.
+- **Update schedule:** Retrained when a new snapshot of completed loans is added or when monitoring detects performance/data drift.
+- **Training time & resources:** A few minutes on a standard multi-core CPU machine; experiments and artifacts tracked with MLflow and DagsHub.
+
+## Monitoring
+- **Metrics & KPIs:**
+  - *Technical:* API availability (`/health`), p95 response time, HTTP error rate.
+  - *Data & Model:* Feature distribution drift (`AppliedAmount`, `IncomeTotal`, `DebtToIncome`, `Interest`), prediction score drift, and High-Risk flag rate.
+  - *Business / Fairness:* Periodic check of actual default rate on newly matured loans and parity across `Country` and `Gender`.
+- **Review frequency:** Automated health/drift checks weekly; full model and fairness review monthly or quarterly.
 
 ---
-
-## 3. Decisions
-- **How predictions drive action:**
-  - **Low Risk:** Standard fast-track review.
-  - **Medium Risk:** Analyst inspects SHAP risk drivers (e.g., debt-to-income, interest rate, income, previous loans) and may request supporting documents.
-  - **High Risk:** Senior underwriter manual review before any credit decision is issued.
-- **Guardrail:** No automated final credit denial without human oversight.
-
----
-
-## 4. Making Predictions
-- **Serving Mode:** Real-time, single-application synchronous inference via:
-  - FastAPI REST endpoint (`POST /predict`)
-  - MCP Server tool (`@mcp.tool` for AI-agent integration)
-  - Optional interactive UI (Gradio)
-- **Latency Target:** $< 500\text{ ms}$ per single prediction (including SHAP explanation).
-- **Throughput:** Low-to-medium (dozens of analyst queries per minute).
-
----
-
-## 5. Offline Evaluation
-- **Primary Metrics:**
-  - **ROC-AUC** (overall ranking discrimination across thresholds).
-  - **PR-AUC** (Average Precision on the `Late` class).
-  - **Recall, Precision & F1-score** at the chosen operating threshold.
-  - **Brier Score** (probability calibration quality).
-- **Validation Strategy:** Stratified train/validation/test split (`random_state=42`) preserving the `59.05%` / `40.95%` class ratio.
-- **Fairness Evaluation:** Disaggregated performance and flag rates across `Gender`, `Country` (`FI`, `EE`, `ES`, `NL`, `SK`), and `Age` groups documented in the Model Card.
-
----
-
-## 6. Data Sources
-- **Primary Dataset:** `LoanData.csv` from **Bondora Public Loan Reports** (`https://www.bondora.com/en/public-reports`).
-- **Volume & Schema:** `409,951` total rows × `97` columns (`266,482` completed loans with `Status` ∈ `{Repaid, Late}`; `143,469` `Current` loans excluded).
-- **Geographic Scope:** European consumer P2P loans across Finland (`FI`: `189,507`), Estonia (`EE`: `177,010`), Spain (`ES`: `31,111`), Netherlands (`NL`: `12,027`), and Slovakia (`SK`: `296`).
-- **Reproducibility & Storage:** Raw CSV excluded from Git via `.gitignore` and versioned reproducibly with **DVC** in Milestone 2; public download source documented in `README.md`.
-
----
-
-## 7. Features & Engineering
-- **Origination-Time Input Features Only:**
-  - **Loan terms:** `AppliedAmount`, `Amount`, `Interest`, `LoanDuration`, `MonthlyPayment`.
-  - **Financial capacity:** `IncomeTotal`, `ExistingLiabilities`, `LiabilitiesTotal`, `RefinanceLiabilities`, `DebtToIncome`, `FreeCash`.
-  - **Applicant profile:** `Age`, `Country`, `Education`, `EmploymentDurationCurrentEmployer`, `OccupationArea`, `HomeOwnershipType`, `VerificationType`, `NewCreditCustomer`.
-  - **Credit history at origination:** `NoOfPreviousLoansBeforeLoan`, `AmountOfPreviousLoansBeforeLoan`, `PreviousRepaymentsBeforeLoan`, `PreviousEarlyRepaymentsCountBeforeLoan`.
-  - **Engineered ratios:** Loan-to-income (`AppliedAmount / IncomeTotal`), monthly-payment-to-income (`MonthlyPayment / IncomeTotal`).
-- **Strict Anti-Leakage & Fairness Exclusions:**
-  - Drop identifiers (`LoanId`, `LoanNumber`) and post-origination leakage columns (`DefaultDate`, `PrincipalPaymentsMade`, `InterestAndPenaltyPaymentsMade`, `PrincipalRecovery`, `RecoveryStage`, `CurrentDebtDaysPrimary`, `WorseLateCategory`, `ActiveLateCategory`, `ExpectedLoss`, `LossGivenDefault`, `ProbabilityOfDefault`, `Rating`, etc.).
-  - Exclude `Gender` from model training features to prevent direct gender discrimination (retained only for offline fairness auditing).
-  - Shared preprocessing pipeline (`sklearn` `ColumnTransformer`) used identically at training and inference time to prevent training-serving skew.
-
----
-
-## 8. Data Collection & Labeling
-- **Origin:** Public historical loan dataset published by Bondora (European P2P lender).
-- **Data Quality Risks:**
-  - Mixed types and high missingness in country-specific credit bureau scores (`CreditScoreEsEquifaxRisk`, `CreditScoreFiAsiakasTietoRiskGrade`, etc.) and post-loan columns.
-  - Temporal shift across origination years (`ListedOnUTC` / `LoanDate`).
-- **Version Control:** Tracked reproducibly via **DVC** in Milestone 2.
-
----
-
-## 9. Live Evaluation & Monitoring (Planned — Milestone 6)
-- **Data Drift:** Monitor distribution shifts on `AppliedAmount`, `IncomeTotal`, `DebtToIncome`, `Interest`, `Age`, and `Country`.
-- **Prediction Drift:** Monitor shifts in predicted default probability distribution and High-Risk flag rate over time.
-- **Operational Health:** Track API availability (`/health`), p95 latency (`< 500 ms`), and HTTP error rates.
+*Based on Machine Learning Canvas v1.2 by Louis Dorard, Ph.D. (CC BY-SA 4.0, [ownml.co](https://www.ownml.co)).*
