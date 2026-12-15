@@ -5,38 +5,38 @@
 ---
 
 ## 1. Value Proposition
-- **Problem:** Financial institutions face high default losses when approving high-risk loans, while overly strict rules reject creditworthy applicants—especially those with limited traditional credit history.
-- **Solution:** **RiskScope** is an explainable ML decision-support component that estimates a loan applicant's probability of repayment difficulty (`TARGET = 1`) and provides per-applicant feature attributions (SHAP) so a human loan officer can inspect the key risk drivers.
-- **End Users:** Credit risk analysts and loan officers reviewing individual applications (via REST API, interactive UI, or MCP-enabled AI assistant).
-- **Regulatory Context (EU AI Act):** Creditworthiness assessment is classified as **High-Risk AI** under Regulation (EU) 2024/1689. RiskScope is explicitly designed as a **human-in-the-loop** decision-support tool, not an automated rejection system.
+- **Problem:** Consumer lending platforms and financial institutions face significant default losses when approving high-risk loans, while rigid heuristic rules reject creditworthy borrowers.
+- **Solution:** **RiskScope** is an explainable ML decision-support component that estimates a loan applicant's default probability ($P(\text{Status} = \text{Late} \mid x)$) at origination time and provides per-applicant SHAP feature attributions so a human loan officer can inspect the exact risk drivers.
+- **End Users:** Credit risk analysts and loan officers reviewing individual applications (via FastAPI, MCP server tool, or interactive UI).
+- **Regulatory Context (EU AI Act):** Creditworthiness assessment in Europe is classified as **High-Risk AI** under Regulation (EU) 2024/1689. RiskScope is explicitly designed as a **human-in-the-loop** decision-support tool, never an automated rejection system.
 
 ---
 
 ## 2. ML Task & Prediction
-- **Task Type:** Supervised **Binary Classification**.
-- **Target Variable (`TARGET`):**
-  - `0` — Client repaid without specified payment difficulties (`91.93%` of records).
-  - `1` — Client had payment difficulties (`8.07%` of records).
+- **Task Type:** Supervised **Binary Classification** on completed loans (`Status` ∈ `{Repaid, Late}`; ongoing `Current` loans are excluded from training/evaluation).
+- **Target Definition:**
+  - `0` — `Repaid` (`157,358` completed loans, `59.05%`).
+  - `1` — `Late` (`109,124` completed loans, `40.95%`).
 - **Model Output:**
   - Calibrated default probability $P(\text{default} \mid x) \in [0, 1]$.
   - Risk band (`Low` / `Medium` / `High`) based on configurable decision thresholds.
-  - Top local feature contributions (SHAP values) explaining the prediction.
+  - Top local feature contributions (SHAP values) explaining each prediction.
 
 ---
 
 ## 3. Decisions
 - **How predictions drive action:**
-  - **Low Risk:** Fast-track standard review.
-  - **Medium Risk:** Analyst reviews top risk drivers (e.g., debt-to-income ratio, external credit scores) and may request supporting documents.
+  - **Low Risk:** Standard fast-track review.
+  - **Medium Risk:** Analyst inspects SHAP risk drivers (e.g., debt-to-income, interest rate, income, previous loans) and may request supporting documents.
   - **High Risk:** Senior underwriter manual review before any credit decision is issued.
-- **Constraint:** No automated final denial without human review.
+- **Guardrail:** No automated final credit denial without human oversight.
 
 ---
 
 ## 4. Making Predictions
 - **Serving Mode:** Real-time, single-application synchronous inference via:
   - FastAPI REST endpoint (`POST /predict`)
-  - MCP Server tool (for AI-agent integration)
+  - MCP Server tool (`@mcp.tool` for AI-agent integration)
   - Optional interactive UI (Gradio)
 - **Latency Target:** $< 500\text{ ms}$ per single prediction (including SHAP explanation).
 - **Throughput:** Low-to-medium (dozens of analyst queries per minute).
@@ -44,47 +44,48 @@
 ---
 
 ## 5. Offline Evaluation
-- **Class Imbalance:** `91.93%` (`0`) vs `8.07%` (`1`) — accuracy alone is misleading.
 - **Primary Metrics:**
-  - **ROC-AUC** (ranking quality across thresholds).
-  - **PR-AUC** (Average Precision on the minority default class).
-  - **Recall & F1-score** at the chosen operating threshold (balancing missed defaults vs. false rejections).
+  - **ROC-AUC** (overall ranking discrimination across thresholds).
+  - **PR-AUC** (Average Precision on the `Late` class).
+  - **Recall, Precision & F1-score** at the chosen operating threshold.
   - **Brier Score** (probability calibration quality).
-- **Validation Strategy:** Stratified train/validation/test split (`random_state=42`) to preserve the `8.07%` positive class ratio.
-- **Fairness Evaluation:** Disaggregated performance and approval/flag rates across sensitive groups (e.g., `CODE_GENDER`, age brackets) reported in the Model Card.
+- **Validation Strategy:** Stratified train/validation/test split (`random_state=42`) preserving the `59.05%` / `40.95%` class ratio.
+- **Fairness Evaluation:** Disaggregated performance and flag rates across `Gender`, `Country` (`FI`, `EE`, `ES`, `NL`, `SK`), and `Age` groups documented in the Model Card.
 
 ---
 
 ## 6. Data Sources
-- **Primary Dataset:** `application_train.csv` from the **Home Credit Default Risk** competition on Kaggle (`https://www.kaggle.com/competitions/home-credit-default-risk/data`).
-- **Volume & Schema:** `307,511` rows × `122` columns (`65` float64, `41` int64, `16` string/categorical; `67` columns contain missing values).
-- **Licensing & Redistribution:** Governed by Kaggle Competition Rules, which prohibit redistributing competition CSV files. Therefore, `data/raw/` is excluded from Git (`.gitignore`) and users must download `application_train.csv` directly from Kaggle after accepting the competition terms.
+- **Primary Dataset:** `LoanData.csv` from **Bondora Public Loan Reports** (`https://www.bondora.com/en/public-reports`).
+- **Volume & Schema:** `409,951` total rows × `97` columns (`266,482` completed loans with `Status` ∈ `{Repaid, Late}`; `143,469` `Current` loans excluded).
+- **Geographic Scope:** European consumer P2P loans across Finland (`FI`: `189,507`), Estonia (`EE`: `177,010`), Spain (`ES`: `31,111`), Netherlands (`NL`: `12,027`), and Slovakia (`SK`: `296`).
+- **Reproducibility & Storage:** Raw CSV excluded from Git via `.gitignore` and versioned reproducibly with **DVC** in Milestone 2; public download source documented in `README.md`.
 
 ---
 
 ## 7. Features & Engineering
-- **Key Input Feature Groups:**
-  - **Financial capacity:** `AMT_INCOME_TOTAL`, `AMT_CREDIT`, `AMT_ANNUITY`, `AMT_GOODS_PRICE`.
-  - **Engineered domain ratios:** Credit-to-income (`AMT_CREDIT / AMT_INCOME_TOTAL`), annuity-to-income (`AMT_ANNUITY / AMT_INCOME_TOTAL`), credit-to-goods ratio, employment-to-age ratio.
-  - **Applicant profile:** `DAYS_BIRTH` (age), `DAYS_EMPLOYED`, `NAME_INCOME_TYPE`, `NAME_EDUCATION_TYPE`, `NAME_FAMILY_STATUS`, `OCCUPATION_TYPE`.
-  - **External credit bureau scores:** `EXT_SOURCE_1`, `EXT_SOURCE_2`, `EXT_SOURCE_3`.
-- **Exclusions & Leakage / Fairness Guards:**
-  - Drop identifier `SK_ID_CURR`.
-  - Exclude `CODE_GENDER` from model training features to prevent direct gender discrimination (kept only in offline fairness auditing).
-  - Shared preprocessing pipeline (`sklearn` `ColumnTransformer` / custom transformer) used identically at training and inference time to prevent training-serving skew.
+- **Origination-Time Input Features Only:**
+  - **Loan terms:** `AppliedAmount`, `Amount`, `Interest`, `LoanDuration`, `MonthlyPayment`.
+  - **Financial capacity:** `IncomeTotal`, `ExistingLiabilities`, `LiabilitiesTotal`, `RefinanceLiabilities`, `DebtToIncome`, `FreeCash`.
+  - **Applicant profile:** `Age`, `Country`, `Education`, `EmploymentDurationCurrentEmployer`, `OccupationArea`, `HomeOwnershipType`, `VerificationType`, `NewCreditCustomer`.
+  - **Credit history at origination:** `NoOfPreviousLoansBeforeLoan`, `AmountOfPreviousLoansBeforeLoan`, `PreviousRepaymentsBeforeLoan`, `PreviousEarlyRepaymentsCountBeforeLoan`.
+  - **Engineered ratios:** Loan-to-income (`AppliedAmount / IncomeTotal`), monthly-payment-to-income (`MonthlyPayment / IncomeTotal`).
+- **Strict Anti-Leakage & Fairness Exclusions:**
+  - Drop identifiers (`LoanId`, `LoanNumber`) and post-origination leakage columns (`DefaultDate`, `PrincipalPaymentsMade`, `InterestAndPenaltyPaymentsMade`, `PrincipalRecovery`, `RecoveryStage`, `CurrentDebtDaysPrimary`, `WorseLateCategory`, `ActiveLateCategory`, `ExpectedLoss`, `LossGivenDefault`, `ProbabilityOfDefault`, `Rating`, etc.).
+  - Exclude `Gender` from model training features to prevent direct gender discrimination (retained only for offline fairness auditing).
+  - Shared preprocessing pipeline (`sklearn` `ColumnTransformer`) used identically at training and inference time to prevent training-serving skew.
 
 ---
 
 ## 8. Data Collection & Labeling
-- **Origin:** Historical consumer loan applications collected by Home Credit Group; labels (`TARGET`) reflect observed repayment behavior after loan origination.
+- **Origin:** Public historical loan dataset published by Bondora (European P2P lender).
 - **Data Quality Risks:**
-  - High missingness in housing/normalized building features and `EXT_SOURCE_1`.
-  - Known anomaly in `DAYS_EMPLOYED` (`365243` used as sentinel for pensioners/unemployed) — must be cleaned explicitly in preprocessing.
+  - Mixed types and high missingness in country-specific credit bureau scores (`CreditScoreEsEquifaxRisk`, `CreditScoreFiAsiakasTietoRiskGrade`, etc.) and post-loan columns.
+  - Temporal shift across origination years (`ListedOnUTC` / `LoanDate`).
 - **Version Control:** Tracked reproducibly via **DVC** in Milestone 2.
 
 ---
 
 ## 9. Live Evaluation & Monitoring (Planned — Milestone 6)
-- **Data Drift:** Monitor distribution shifts on key inputs (`EXT_SOURCE_2`, `EXT_SOURCE_3`, `AMT_CREDIT`, `AMT_INCOME_TOTAL`, missingness rates).
-- **Prediction Drift:** Monitor shifts in predicted default probability distribution and High-Risk flag rate.
-- **Operational Metrics:** API uptime (`/health`), latency, and HTTP error rates.
+- **Data Drift:** Monitor distribution shifts on `AppliedAmount`, `IncomeTotal`, `DebtToIncome`, `Interest`, `Age`, and `Country`.
+- **Prediction Drift:** Monitor shifts in predicted default probability distribution and High-Risk flag rate over time.
+- **Operational Health:** Track API availability (`/health`), p95 latency (`< 500 ms`), and HTTP error rates.
