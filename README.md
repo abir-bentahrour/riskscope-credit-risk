@@ -21,7 +21,7 @@ To reproduce locally:
 
 ### Milestone 1 — Inception
 - **Project structure & dependency management:** Standardized via Cookiecutter Data Science and `uv` ([pyproject.toml](pyproject.toml), [uv.lock](uv.lock), [riskscope/](riskscope/)).
-- **Problem framing & ML Canvas:** Defined value proposition, imbalanced evaluation metrics (ROC-AUC, PR-AUC), feature/leakage/fairness boundaries, and EU AI Act High-Risk context in [docs/ml_canvas.md](docs/ml_canvas.md).
+- **Problem framing & ML Canvas:** Defined value proposition, imbalanced evaluation metrics (ROC-AUC, PR-AUC), feature/leakage/fairness boundaries, and EU AI Act High-Risk context in [docs/ml_canvas.md](docs/ml_canvas.md) ([PDF version](docs/ml_canvas.pdf)).
 - **Git workflow:** Feature/milestone branch workflow (`main` + `milestone-1` PRs).
 
 ## Project Organization
