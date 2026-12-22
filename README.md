@@ -21,6 +21,25 @@ To obtain the dataset:
 - **Problem framing & ML Canvas:** Defined value proposition, evaluation metrics (ROC-AUC, PR-AUC, Brier Score), anti-leakage/fairness boundaries, and EU AI Act High-Risk context in [docs/ml_canvas.md](docs/ml_canvas.md) ([PDF version](docs/ml_canvas.pdf)).
 - **Git workflow:** Feature/milestone branch workflow (`main` + `milestone-1` PRs).
 
+### Milestone 2 — Reproducibility
+- **Git / GitHub Flow:** Dedicated milestone and feature branches (`milestone-2`, `feature/dvc-integration`, `feature/mlflow-integration`).
+- **Data & pipeline versioning (DVC):**
+  - Raw dataset tracked via [data/raw/LoanData.csv.dvc](data/raw/LoanData.csv.dvc) (MD5 hash, ~229.7 MB excluded from Git) and pushed to a local DVC remote (`local_storage`).
+  - Reproducible 4-stage pipeline defined in [dvc.yaml](dvc.yaml) and locked in [dvc.lock](dvc.lock): `prepare` ([dataset.py](riskscope/dataset.py)) → `features` ([features.py](riskscope/features.py)) → `train` ([train.py](riskscope/modeling/train.py)) → `evaluate` ([predict.py](riskscope/modeling/predict.py)).
+  - Final test metrics tracked in Git via [reports/metrics.json](reports/metrics.json).
+- **Experiment tracking (MLflow):**
+  - Local SQLite tracking store (`sqlite:///mlflow.db`, ignored by Git), experiment `riskscope-credit-risk` in [riskscope/modeling/train.py](riskscope/modeling/train.py).
+  - Model comparison on the stratified test set (53,297 completed loans):
+
+| Model | ROC-AUC | PR-AUC | F1 | Recall | Precision | Brier Score |
+|---|---:|---:|---:|---:|---:|---:|
+| `logistic_regression` | 0.7165 | 0.5937 | 0.5343 | 0.4794 | 0.6034 | 0.2090 |
+| `random_forest` | 0.7533 | 0.6491 | 0.5930 | 0.5557 | 0.6356 | 0.1981 |
+| **`hist_gradient_boosting` (best)** | **0.7670** | **0.6681** | **0.6259** | **0.6125** | **0.6399** | **0.1917** |
+
+  - View the dashboard locally: `uv run mlflow ui --backend-store-uri sqlite:///mlflow.db`
+- **Note on DagsHub:** New account registrations were closed on `dagshub.com` (*"Registration is closed"*) at the time of development, so DVC remote storage (`local_storage`) and MLflow tracking (`sqlite:///mlflow.db`) are configured locally for full reproducibility.
+
 ## Project Organization
 
 ```

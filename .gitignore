@@ -1,5 +1,8 @@
-# Data
-/data/
+# Data (large files tracked via DVC; commit only .dvc pointers and .gitignore)
+/data/**
+!/data/**/
+!/data/**/.gitignore
+!/data/**/*.dvc
 
 # Mac OS-specific storage files
 .DS_Store
@@ -186,6 +189,10 @@ cython_debug/
 
 # Ruff stuff:
 .ruff_cache/
+
+# MLflow local tracking store:
+mlflow.db
+mlruns/
 
 # PyPI configuration file
 .pypirc
