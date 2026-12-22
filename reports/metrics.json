@@ -1,0 +1,9 @@
+{
+  "roc_auc": 0.7165,
+  "pr_auc": 0.5937,
+  "f1": 0.5343,
+  "recall": 0.4794,
+  "precision": 0.6034,
+  "brier_score": 0.209,
+  "threshold": 0.5
+}

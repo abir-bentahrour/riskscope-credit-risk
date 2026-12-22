@@ -1,0 +1,43 @@
+stages:
+  prepare:
+    cmd: uv run python -m riskscope.dataset
+    deps:
+      - data/raw/LoanData.csv
+      - riskscope/dataset.py
+    outs:
+      - data/processed/train.csv
+      - data/processed/test.csv
+      - data/processed/audit_test.csv
+
+  features:
+    cmd: uv run python -m riskscope.features
+    deps:
+      - data/processed/train.csv
+      - data/processed/test.csv
+      - riskscope/features.py
+    outs:
+      - data/processed/X_train.joblib
+      - data/processed/X_test.joblib
+      - data/processed/y_train.joblib
+      - data/processed/y_test.joblib
+      - models/preprocessor.joblib
+
+  train:
+    cmd: uv run python -m riskscope.modeling.train
+    deps:
+      - data/processed/X_train.joblib
+      - data/processed/y_train.joblib
+      - riskscope/modeling/train.py
+    outs:
+      - models/model.joblib
+
+  evaluate:
+    cmd: uv run python -m riskscope.modeling.predict
+    deps:
+      - data/processed/X_test.joblib
+      - data/processed/y_test.joblib
+      - models/model.joblib
+      - riskscope/modeling/predict.py
+    metrics:
+      - reports/metrics.json:
+          cache: false
