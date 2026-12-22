@@ -9,8 +9,8 @@ stages:
       size: 229669536
     - path: riskscope/dataset.py
       hash: md5
-      md5: 61a62791774d26657bd918df8561e064
-      size: 2662
+      md5: 6aefb1b4c05fc947c82e944c5f17a7f1
+      size: 2755
     outs:
     - path: data/processed/audit_test.csv
       hash: md5
@@ -37,8 +37,8 @@ stages:
       size: 24913252
     - path: riskscope/features.py
       hash: md5
-      md5: f83bf012c8df9e2abcf1eb45878f2166
-      size: 3175
+      md5: dc0fb0bacfbc3b1b1e9a32c8f72009a9
+      size: 3270
     outs:
     - path: data/processed/X_test.joblib
       hash: md5
@@ -73,13 +73,13 @@ stages:
       size: 1705721
     - path: riskscope/modeling/train.py
       hash: md5
-      md5: 6107473106b06765314a3060fa580de6
-      size: 1038
+      md5: 37522818c98550e8970fccf7d674cfc6
+      size: 4915
     outs:
     - path: models/model.joblib
       hash: md5
-      md5: 20c872e9c09b9a1c4ca431036bcc2401
-      size: 1504
+      md5: 5d498431cc28cf8c29ee0f7af78b4fa6
+      size: 570088
   evaluate:
     cmd: uv run python -m riskscope.modeling.predict
     deps:
@@ -93,14 +93,14 @@ stages:
       size: 426601
     - path: models/model.joblib
       hash: md5
-      md5: 20c872e9c09b9a1c4ca431036bcc2401
-      size: 1504
+      md5: 5d498431cc28cf8c29ee0f7af78b4fa6
+      size: 570088
     - path: riskscope/modeling/predict.py
       hash: md5
-      md5: 3be8e483edc00c31326b79b76e9b2029
-      size: 1701
+      md5: 0332db44554c36548044dc8e0fcb5eb6
+      size: 1918
     outs:
     - path: reports/metrics.json
       hash: md5
-      md5: a6e6e56937828020d60a1a2125d03ba9
+      md5: 850e42c1d8356178a0fe958e57ed1c86
       size: 154

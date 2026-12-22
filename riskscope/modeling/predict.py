@@ -3,6 +3,7 @@ from pathlib import Path
 
 import joblib
 from loguru import logger
+from scipy import sparse
 from sklearn.metrics import (
     average_precision_score,
     brier_score_loss,
@@ -31,6 +32,9 @@ def main(
     model = joblib.load(model_path)
     X_test = joblib.load(features_path)
     y_test = joblib.load(labels_path)
+
+    if sparse.issparse(X_test) and model.__class__.__name__ == "HistGradientBoostingClassifier":
+        X_test = X_test.toarray()
 
     y_prob = model.predict_proba(X_test)[:, 1]
     y_pred = (y_prob >= threshold).astype(int)
