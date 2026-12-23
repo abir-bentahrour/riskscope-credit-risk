@@ -1,0 +1,63 @@
+from fastapi.testclient import TestClient
+
+from riskscope.api import app
+
+client = TestClient(app)
+
+
+def _valid_payload() -> dict:
+    return {
+        "Age": 35,
+        "AppliedAmount": 3000,
+        "Amount": 3000,
+        "Interest": 18.5,
+        "LoanDuration": 36,
+        "MonthlyPayment": 108.5,
+        "IncomeTotal": 2500,
+        "ExistingLiabilities": 1,
+        "LiabilitiesTotal": 300,
+        "RefinanceLiabilities": 0,
+        "DebtToIncome": 12.0,
+        "FreeCash": 1200.0,
+        "NoOfPreviousLoansBeforeLoan": 1,
+        "AmountOfPreviousLoansBeforeLoan": 1500,
+        "PreviousRepaymentsBeforeLoan": 1500,
+        "PreviousEarlyRepaymentsCountBeforeLoan": 0,
+        "Country": "EE",
+        "Education": 4,
+        "EmploymentDurationCurrentEmployer": "UpTo5Years",
+        "OccupationArea": 1,
+        "HomeOwnershipType": 1,
+        "VerificationType": 4,
+        "NewCreditCustomer": False,
+    }
+
+
+def test_health_endpoint():
+    response = client.get("/health")
+    assert response.status_code == 200
+    assert response.json()["status"] == "ok"
+
+
+def test_predict_endpoint_returns_valid_response():
+    response = client.post("/predict", json=_valid_payload())
+    assert response.status_code == 200
+    data = response.json()
+    assert 0.0 <= data["default_probability"] <= 1.0
+    assert data["risk_level"] in {"Low", "Medium", "High"}
+    assert "recommendation" in data
+    assert data["model_version"] == "HistGradientBoostingClassifier"
+
+
+def test_predict_rejects_invalid_country():
+    payload = _valid_payload()
+    payload["Country"] = "US"
+    response = client.post("/predict", json=payload)
+    assert response.status_code == 422
+
+
+def test_predict_rejects_underage_applicant():
+    payload = _valid_payload()
+    payload["Age"] = 12
+    response = client.post("/predict", json=payload)
+    assert response.status_code == 422
