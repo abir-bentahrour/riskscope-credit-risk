@@ -53,6 +53,20 @@ To obtain the dataset:
   - [riskscope/audit_model.py](riskscope/audit_model.py): checks single-value columns, high missingness (>20%), train/test drift (KS statistic & PSI), and disaggregated fairness metrics across `Gender` and `Country` on `audit_test.csv` (report: [reports/data_and_fairness_audit.json](reports/data_and_fairness_audit.json)).
   - *Note:* `deepchecks==0.19.1` is incompatible with `scikit-learn==1.10.0` (removed `max_error` scorer) and `pkg_resources` removal; to preserve compatibility with the trained model and MLflow, these checks are implemented directly with `scipy`/`scikit-learn`.
 
+### Milestone 4 — API, UI, MCP & Documentation
+- **REST API (`FastAPI` + `Pydantic`):**
+  - [riskscope/api.py](riskscope/api.py): `GET /health` and synchronous `POST /predict` (reusing shared `models/preprocessor.joblib` and `add_domain_ratios`, returning default probability, `Low`/`Medium`/`High` risk level, and human-in-the-loop recommendation).
+  - Tested via `TestClient` in [tests/test_api.py](tests/test_api.py) (`4 passed`).
+  - Run locally: `python -m uvicorn riskscope.api:app --reload` → Swagger UI at `/docs`.
+- **Interactive Demo UI (`Gradio`):**
+  - [riskscope/ui.py](riskscope/ui.py): clean form with readable labels, collapsible advanced options, Low/High-Risk presets, and color-coded risk card mounted at `/gradio`.
+- **MCP Server (`mcp[cli]` v2 `MCPServer`):**
+  - [riskscope/mcp_server.py](riskscope/mcp_server.py): exposes `assess_credit_risk` and `get_model_metrics` as MCP tools; tested in [tests/test_mcp.py](tests/test_mcp.py) (`3 passed`).
+  - Run locally: `python -m riskscope.mcp_server`.
+- **Model & Dataset Cards:**
+  - [docs/model_card.md](docs/model_card.md) (9 sections following Mitchell et al., 2019, including disaggregated fairness audit by `Gender` and `Country`).
+  - [docs/dataset_card.md](docs/dataset_card.md) (Bondora Public Loan Data provenance, filtering, anti-leakage exclusions, and known quality issues).
+
 ## Project Organization
 
 ```
