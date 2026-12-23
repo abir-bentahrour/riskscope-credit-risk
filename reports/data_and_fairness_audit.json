@@ -1,0 +1,147 @@
+{
+  "integrity": {
+    "single_value_columns": [],
+    "high_null_columns_gt_20pct": {
+      "PreviousRepaymentsBeforeLoan": 0.3913
+    },
+    "train_default_rate": 0.4095,
+    "test_default_rate": 0.4095
+  },
+  "train_test_drift": {
+    "Age": {
+      "psi": 0.00016,
+      "ks_stat": 0.00284
+    },
+    "AppliedAmount": {
+      "psi": 0.00018,
+      "ks_stat": 0.00416
+    },
+    "Amount": {
+      "psi": 0.00017,
+      "ks_stat": 0.00364
+    },
+    "Interest": {
+      "psi": 7e-05,
+      "ks_stat": 0.00298
+    },
+    "LoanDuration": {
+      "psi": 0.00012,
+      "ks_stat": 0.00344
+    },
+    "MonthlyPayment": {
+      "psi": 5e-05,
+      "ks_stat": 0.00218
+    },
+    "IncomeTotal": {
+      "psi": 0.00027,
+      "ks_stat": 0.00337
+    },
+    "ExistingLiabilities": {
+      "psi": 0.00016,
+      "ks_stat": 0.0044
+    },
+    "LiabilitiesTotal": {
+      "psi": 0.0002,
+      "ks_stat": 0.0039
+    },
+    "RefinanceLiabilities": {
+      "psi": 0.0,
+      "ks_stat": 0.00163
+    },
+    "DebtToIncome": {
+      "psi": 0.00012,
+      "ks_stat": 0.00428
+    },
+    "FreeCash": {
+      "psi": 0.0001,
+      "ks_stat": 0.00383
+    },
+    "NoOfPreviousLoansBeforeLoan": {
+      "psi": 2e-05,
+      "ks_stat": 0.00171
+    },
+    "AmountOfPreviousLoansBeforeLoan": {
+      "psi": 6e-05,
+      "ks_stat": 0.00316
+    },
+    "PreviousRepaymentsBeforeLoan": {
+      "psi": 0.00032,
+      "ks_stat": 0.00479
+    },
+    "PreviousEarlyRepaymentsCountBeforeLoan": {
+      "psi": 0.0,
+      "ks_stat": 0.0008
+    }
+  },
+  "fairness_audit": {
+    "threshold": 0.5,
+    "by_gender": [
+      {
+        "group": "0.0",
+        "count": 30817,
+        "actual_default_rate": 0.4032,
+        "predicted_flag_rate": 0.3719,
+        "recall": 0.5924,
+        "roc_auc": 0.7686
+      },
+      {
+        "group": "1.0",
+        "count": 19468,
+        "actual_default_rate": 0.3815,
+        "predicted_flag_rate": 0.3518,
+        "recall": 0.5677,
+        "roc_auc": 0.7591
+      },
+      {
+        "group": "2.0",
+        "count": 3003,
+        "actual_default_rate": 0.6567,
+        "predicted_flag_rate": 0.8601,
+        "recall": 0.9082,
+        "roc_auc": 0.6656
+      }
+    ],
+    "by_country": [
+      {
+        "group": "EE",
+        "count": 25473,
+        "actual_default_rate": 0.3161,
+        "predicted_flag_rate": 0.2006,
+        "recall": 0.4025,
+        "roc_auc": 0.7726
+      },
+      {
+        "group": "ES",
+        "count": 5811,
+        "actual_default_rate": 0.6099,
+        "predicted_flag_rate": 0.7871,
+        "recall": 0.864,
+        "roc_auc": 0.6702
+      },
+      {
+        "group": "FI",
+        "count": 21547,
+        "actual_default_rate": 0.4651,
+        "predicted_flag_rate": 0.5099,
+        "recall": 0.6895,
+        "roc_auc": 0.7329
+      },
+      {
+        "group": "NL",
+        "count": 405,
+        "actual_default_rate": 0.5086,
+        "predicted_flag_rate": 0.5506,
+        "recall": 0.7573,
+        "roc_auc": 0.7771
+      },
+      {
+        "group": "SK",
+        "count": 61,
+        "actual_default_rate": 0.0328,
+        "predicted_flag_rate": 0.0,
+        "recall": 0.0,
+        "roc_auc": 0.1949
+      }
+    ]
+  }
+}

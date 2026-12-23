@@ -49,6 +49,9 @@ To obtain the dataset:
 - **Data validation (`Great Expectations`):**
   - [riskscope/validate_data.py](riskscope/validate_data.py): validates processed `train.csv` and `test.csv` against 9 schema, nullability, range, and category expectations.
   - Report saved to [reports/data_validation.json](reports/data_validation.json) (`9/9` passed on both splits).
+- **Integrity, train/test drift & fairness audit (Deepchecks equivalent):**
+  - [riskscope/audit_model.py](riskscope/audit_model.py): checks single-value columns, high missingness (>20%), train/test drift (KS statistic & PSI), and disaggregated fairness metrics across `Gender` and `Country` on `audit_test.csv` (report: [reports/data_and_fairness_audit.json](reports/data_and_fairness_audit.json)).
+  - *Note:* `deepchecks==0.19.1` is incompatible with `scikit-learn==1.10.0` (removed `max_error` scorer) and `pkg_resources` removal; to preserve compatibility with the trained model and MLflow, these checks are implemented directly with `scipy`/`scikit-learn`.
 
 ## Project Organization
 
