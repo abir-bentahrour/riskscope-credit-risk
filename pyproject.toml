@@ -17,11 +17,13 @@ classifiers = [
 ]
 dependencies = [
     "dvc[s3]>=3.67.1",
+    "gradio>=6.34.0",
     "great-expectations>=1.25.0",
     "ipython",
     "jupyterlab",
     "loguru",
     "matplotlib",
+    "mcp[cli]>=2.4.1",
     "mlflow>=3.19.0",
     "notebook",
     "numpy",
