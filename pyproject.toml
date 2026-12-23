@@ -23,6 +23,7 @@ dependencies = [
     "jupyterlab",
     "loguru",
     "matplotlib",
+    "mcp[cli]>=2.4.1",
     "mlflow>=3.19.0",
     "notebook",
     "numpy",
