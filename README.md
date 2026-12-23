@@ -40,6 +40,13 @@ To obtain the dataset:
   - View the dashboard locally: `uv run mlflow ui --backend-store-uri sqlite:///mlflow.db`
 - **Note on DagsHub:** New account registrations were closed on `dagshub.com` (*"Registration is closed"*) at the time of development, so DVC remote storage (`local_storage`) and MLflow tracking (`sqlite:///mlflow.db`) are configured locally for full reproducibility.
 
+### Milestone 3 — Quality Assurance (QA)
+- **Linting & formatting (`Ruff`):** Verified cleanly with `ruff check .` (`All checks passed!`).
+- **Automated unit & data tests (`Pytest`):**
+  - [tests/test_data.py](tests/test_data.py): verifies no data-leakage or protected (`Gender`) columns enter model training, validates domain ratio engineering (`LoanToIncome`, `PaymentToIncome` including division-by-zero protection), and checks processed splits cleanliness.
+  - [tests/test_model.py](tests/test_model.py): enforces minimum quality thresholds (`ROC-AUC >= 0.70`, `PR-AUC >= 0.55`, `Brier Score <= 0.25`) plus behavioral checks (determinism and directional sensitivity to interest rate).
+  - Run locally: `python -m pytest -v` (`6 passed`).
+
 ## Project Organization
 
 ```
