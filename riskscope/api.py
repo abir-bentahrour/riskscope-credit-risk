@@ -93,3 +93,15 @@ def predict(application: LoanApplication) -> PredictionResponse:
         recommendation=recommendation,
         model_version=model.__class__.__name__,
     )
+
+
+def mount_ui(target_app: FastAPI) -> FastAPI:
+    """Mount interactive Gradio demo UI at /gradio."""
+    import gradio as gr
+
+    from riskscope.ui import build_gradio_app
+
+    return gr.mount_gradio_app(target_app, build_gradio_app(), path="/gradio")
+
+
+mount_ui(app)
