@@ -17,6 +17,7 @@ classifiers = [
 ]
 dependencies = [
     "dvc[s3]>=3.67.1",
+    "great-expectations>=1.25.0",
     "ipython",
     "jupyterlab",
     "loguru",

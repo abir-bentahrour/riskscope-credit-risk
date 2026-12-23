@@ -46,6 +46,9 @@ To obtain the dataset:
   - [tests/test_data.py](tests/test_data.py): verifies no data-leakage or protected (`Gender`) columns enter model training, validates domain ratio engineering (`LoanToIncome`, `PaymentToIncome` including division-by-zero protection), and checks processed splits cleanliness.
   - [tests/test_model.py](tests/test_model.py): enforces minimum quality thresholds (`ROC-AUC >= 0.70`, `PR-AUC >= 0.55`, `Brier Score <= 0.25`) plus behavioral checks (determinism and directional sensitivity to interest rate).
   - Run locally: `python -m pytest -v` (`6 passed`).
+- **Data validation (`Great Expectations`):**
+  - [riskscope/validate_data.py](riskscope/validate_data.py): validates processed `train.csv` and `test.csv` against 9 schema, nullability, range, and category expectations.
+  - Report saved to [reports/data_validation.json](reports/data_validation.json) (`9/9` passed on both splits).
 
 ## Project Organization
 
