@@ -1,0 +1,29 @@
+{
+  "overall_success": true,
+  "datasets": [
+    {
+      "dataset": "train",
+      "rows": 213185,
+      "success": true,
+      "statistics": {
+        "evaluated_expectations": 9,
+        "successful_expectations": 9,
+        "unsuccessful_expectations": 0,
+        "success_percent": 100.0
+      },
+      "failed_expectations": []
+    },
+    {
+      "dataset": "test",
+      "rows": 53297,
+      "success": true,
+      "statistics": {
+        "evaluated_expectations": 9,
+        "successful_expectations": 9,
+        "unsuccessful_expectations": 0,
+        "success_percent": 100.0
+      },
+      "failed_expectations": []
+    }
+  ]
+}

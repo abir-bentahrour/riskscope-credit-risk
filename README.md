@@ -40,6 +40,19 @@ To obtain the dataset:
   - View the dashboard locally: `uv run mlflow ui --backend-store-uri sqlite:///mlflow.db`
 - **Note on DagsHub:** New account registrations were closed on `dagshub.com` (*"Registration is closed"*) at the time of development, so DVC remote storage (`local_storage`) and MLflow tracking (`sqlite:///mlflow.db`) are configured locally for full reproducibility.
 
+### Milestone 3 — Quality Assurance (QA)
+- **Linting & formatting (`Ruff`):** Verified cleanly with `ruff check .` (`All checks passed!`).
+- **Automated unit & data tests (`Pytest`):**
+  - [tests/test_data.py](tests/test_data.py): verifies no data-leakage or protected (`Gender`) columns enter model training, validates domain ratio engineering (`LoanToIncome`, `PaymentToIncome` including division-by-zero protection), and checks processed splits cleanliness.
+  - [tests/test_model.py](tests/test_model.py): enforces minimum quality thresholds (`ROC-AUC >= 0.70`, `PR-AUC >= 0.55`, `Brier Score <= 0.25`) plus behavioral checks (determinism and directional sensitivity to interest rate).
+  - Run locally: `python -m pytest -v` (`6 passed`).
+- **Data validation (`Great Expectations`):**
+  - [riskscope/validate_data.py](riskscope/validate_data.py): validates processed `train.csv` and `test.csv` against 9 schema, nullability, range, and category expectations.
+  - Report saved to [reports/data_validation.json](reports/data_validation.json) (`9/9` passed on both splits).
+- **Integrity, train/test drift & fairness audit (Deepchecks equivalent):**
+  - [riskscope/audit_model.py](riskscope/audit_model.py): checks single-value columns, high missingness (>20%), train/test drift (KS statistic & PSI), and disaggregated fairness metrics across `Gender` and `Country` on `audit_test.csv` (report: [reports/data_and_fairness_audit.json](reports/data_and_fairness_audit.json)).
+  - *Note:* `deepchecks==0.19.1` is incompatible with `scikit-learn==1.10.0` (removed `max_error` scorer) and `pkg_resources` removal; to preserve compatibility with the trained model and MLflow, these checks are implemented directly with `scipy`/`scikit-learn`.
+
 ## Project Organization
 
 ```
