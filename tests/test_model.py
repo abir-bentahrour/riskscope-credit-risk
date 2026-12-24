@@ -2,10 +2,15 @@ import json
 
 import joblib
 import pandas as pd
+import pytest
 from scipy import sparse
 
 from riskscope.config import MODELS_DIR, REPORTS_DIR
 from riskscope.features import add_domain_ratios
+
+MODEL_ARTIFACTS_EXIST = (MODELS_DIR / "model.joblib").exists() and (
+    MODELS_DIR / "preprocessor.joblib"
+).exists()
 
 
 def _make_sample_applicant(**overrides) -> pd.DataFrame:
@@ -58,6 +63,7 @@ def test_metrics_meet_minimum_quality_bar():
     assert metrics["brier_score"] <= 0.25
 
 
+@pytest.mark.skipif(not MODEL_ARTIFACTS_EXIST, reason="DVC model artifacts not present in CI")
 def test_behavioral_higher_interest_increases_or_preserves_risk():
     """Directional expectation: a much higher interest rate should not lower risk sharply."""
     low_interest = _make_sample_applicant(Interest=8.0)
@@ -71,6 +77,7 @@ def test_behavioral_higher_interest_increases_or_preserves_risk():
     assert p_high >= p_low
 
 
+@pytest.mark.skipif(not MODEL_ARTIFACTS_EXIST, reason="DVC model artifacts not present in CI")
 def test_behavioral_prediction_is_deterministic():
     applicant = _make_sample_applicant()
     assert _predict_default_prob(applicant) == _predict_default_prob(applicant)

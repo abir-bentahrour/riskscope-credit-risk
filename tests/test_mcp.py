@@ -1,10 +1,18 @@
+import pytest
+
+from riskscope.config import MODELS_DIR
 from riskscope.mcp_server import assess_credit_risk, get_model_metrics, mcp
+
+MODEL_ARTIFACTS_EXIST = (MODELS_DIR / "model.joblib").exists() and (
+    MODELS_DIR / "preprocessor.joblib"
+).exists()
 
 
 def test_mcp_server_registers_tools():
     assert mcp.name == "RiskScope Credit Risk"
 
 
+@pytest.mark.skipif(not MODEL_ARTIFACTS_EXIST, reason="DVC model artifacts not present in CI")
 def test_assess_credit_risk_tool_returns_valid_dict():
     res = assess_credit_risk(
         age=35,

@@ -1,5 +1,6 @@
 # RiskScope – Explainable AI for Credit Risk Assessment
 
+[![CI](https://github.com/abir-bentahrour/riskscope-credit-risk/actions/workflows/ci.yml/badge.svg)](https://github.com/abir-bentahrour/riskscope-credit-risk/actions/workflows/ci.yml)
 <a target="_blank" href="https://cookiecutter-data-science.drivendata.org/">
     <img src="https://img.shields.io/badge/CCDS-Project%20template-328F97?logo=cookiecutter" />
 </a>
@@ -66,6 +67,17 @@ To obtain the dataset:
 - **Model & Dataset Cards:**
   - [docs/model_card.md](docs/model_card.md) (9 sections following Mitchell et al., 2019, including disaggregated fairness audit by `Gender` and `Country`).
   - [docs/dataset_card.md](docs/dataset_card.md) (Bondora Public Loan Data provenance, filtering, anti-leakage exclusions, and known quality issues).
+
+### Milestone 5 — Deployment & CI/CD
+- **Containerization (`Docker`):**
+  - [Dockerfile](Dockerfile): `python:3.12-slim` image with pinned `uv` (`0.13.15`), dependency layer caching, non-root `USER app`, JSON exec-form `CMD` for `SIGTERM`, and `/health` `HEALTHCHECK`.
+  - [.dockerignore](.dockerignore): excludes local environments, raw data, caches, and tracking DBs.
+- **Orchestration (`Docker Compose`):**
+  - [compose.yaml](compose.yaml): runs `riskscope-api` (FastAPI + Gradio UI on port `8000`, read-only `models/` and `reports/` mounts) together with `mlflow` (`ghcr.io/mlflow/mlflow:v3.19.0`, port `5000`, persistent `mlflow_data` volume).
+  - Run locally: `docker compose up --build`.
+- **CI/CD (`GitHub Actions`):**
+  - [.github/workflows/ci.yml](.github/workflows/ci.yml): runs on pushes and PRs to `main` and `milestone-*`; executes `uv sync --frozen`, `ruff check .`, `pytest -v`, and verifies the `Dockerfile` builds via `docker/build-push-action`.
+  - Tests requiring DVC-tracked binaries (`models/model.joblib`, `models/preprocessor.joblib`) are automatically skipped in CI when absent, while all unit, schema, validation, health, and metrics checks run.
 
 ## Project Organization
 
