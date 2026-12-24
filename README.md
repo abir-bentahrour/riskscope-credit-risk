@@ -102,7 +102,7 @@ To obtain the dataset:
   - *Compatibility note:* `evidently==0.7.23` fails to import with `pandas>=3` (`infer_dtype_from_object` removed), so `pandas<3` (`2.3.3`) is pinned in [pyproject.toml](pyproject.toml) (verified cleanly with Ruff, Pytest `14 passed`, and Great Expectations).
   - Regenerate the interactive HTML report locally (`reports/evidently_drift_report.html`, git-ignored due to ~5 MB bundled Plotly assets): `python -m riskscope.monitor_drift`.
 - **External Availability Monitoring (`Better Stack`):**
-  - Recommended free-tier uptime monitor target: `https://riskscope-api.onrender.com/health` (10 monitors, 3-minute checks, email/Slack alerts, uptime/SLA tracking). *Note:* On Render's free tier, periodic external checks consume free monthly instance hours and prevent spin-down.
+  - Active free-tier uptime monitor targeting `https://riskscope-api.onrender.com/health` (checked every `3 minutes`, email alerts enabled; verified **`Up`**, `0` incidents, Europe response time ~14–24 ms). *Note:* On Render's free tier, periodic checks keep the service warm (avoiding cold starts) and count against monthly free instance hours.
 
 ## Project Organization
 
