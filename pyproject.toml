@@ -5,7 +5,7 @@ build-backend = "flit_core.buildapi"
 [project]
 name = "riskscope"
 version = "0.0.1"
-description = "Production-grade explainable ML component for credit default risk assessment using Home Credit Default Risk (SE4AI 2026-2027)."
+description = "Production-grade explainable ML component for credit default risk assessment using Bondora Public Loan Data (SE4AI 2026-2027)."
 authors = [
   { name = "Abir Bentahrour" },
 ]
@@ -27,8 +27,9 @@ dependencies = [
     "mlflow>=3.19.0",
     "notebook",
     "numpy",
-    "pandas",
+    "pandas<3",
     "pip",
+    "prometheus-client>=0.26.0",
     "pytest",
     "python-dotenv",
     "ruff",
@@ -50,4 +51,10 @@ extend-select = ["I"]  # Add import sorting
 [tool.ruff.lint.isort]
 known-first-party = ["riskscope"]
 force-sort-within-sections = true
+
+[dependency-groups]
+dev = [
+    "evidently>=0.7.23",
+    "locust>=2.48.0",
+]
 

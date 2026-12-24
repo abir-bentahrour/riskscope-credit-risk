@@ -1,0 +1,162 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "description": "Concise operational and ML prediction monitoring dashboard for RiskScope API (5 panels following SEAES-CS2627 best practices; alerting is handled in Prometheus alerts.yml).",
+  "editable": true,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "id": 1,
+      "title": "API Availability (up)",
+      "description": "1 when Prometheus scrapes riskscope-api:8000/metrics successfully; 0 otherwise.",
+      "type": "stat",
+      "gridPos": { "h": 6, "w": 6, "x": 0, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "expr": "up{job=\"riskscope-api\"}",
+          "legendFormat": "riskscope-api",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": { "text": "DOWN", "color": "red" },
+                "1": { "text": "UP", "color": "green" }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "colorMode": "background",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 2,
+      "title": "Request Rate (RPS)",
+      "description": "Per-second HTTP request rate grouped by endpoint and status code (excluding /metrics scrapes).",
+      "type": "timeseries",
+      "gridPos": { "h": 6, "w": 18, "x": 6, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "expr": "sum by (endpoint, status_code) (rate(riskscope_http_requests_total[1m]))",
+          "legendFormat": "{{endpoint}} ({{status_code}})",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "custom": { "axisLabel": "requests / s" }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "list", "placement": "bottom" }
+      }
+    },
+    {
+      "id": 3,
+      "title": "Prediction Latency (p50 & p95)",
+      "description": "Inference latency quantiles computed server-side from the Prometheus Histogram.",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 6 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.50, sum(rate(riskscope_prediction_latency_seconds_bucket[5m])) by (le))",
+          "legendFormat": "p50 latency",
+          "refId": "A"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(riskscope_prediction_latency_seconds_bucket[5m])) by (le))",
+          "legendFormat": "p95 latency",
+          "refId": "B"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": { "axisLabel": "seconds" }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "list", "placement": "bottom" }
+      }
+    },
+    {
+      "id": 4,
+      "title": "Predictions by Risk Level",
+      "description": "Rate of credit risk decisions returned per bucket (Low < 0.30, Medium 0.30-0.60, High >= 0.60).",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 6 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "expr": "sum by (risk_level) (rate(riskscope_predictions_total[5m]))",
+          "legendFormat": "{{risk_level}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "custom": { "axisLabel": "predictions / s" }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "list", "placement": "bottom" }
+      }
+    },
+    {
+      "id": 5,
+      "title": "Mean Predicted Default Probability",
+      "description": "Rolling average default probability over 5 minutes; sharp shifts indicate possible target/prediction drift.",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 14 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "expr": "rate(riskscope_default_probability_sum[5m]) / clamp_min(rate(riskscope_default_probability_count[5m]), 1e-9)",
+          "legendFormat": "mean default probability",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1,
+          "custom": { "axisLabel": "probability (0-1)" }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "list", "placement": "bottom" }
+      }
+    }
+  ],
+  "refresh": "15s",
+  "schemaVersion": 40,
+  "tags": ["riskscope", "mlops", "monitoring"],
+  "time": { "from": "now-1h", "to": "now" },
+  "timezone": "browser",
+  "title": "RiskScope API — Overview",
+  "uid": "riskscope-overview",
+  "version": 1
+}

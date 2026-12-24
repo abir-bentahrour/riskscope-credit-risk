@@ -1,0 +1,34 @@
+{
+  "tool": "evidently",
+  "preset": "DataDriftPreset",
+  "method_note": "Sample size 5000 > 1,000 triggers distance-based drift detection (normed Wasserstein for numerical, Jensen-Shannon for categorical; threshold >= 0.1).",
+  "baseline_train_vs_test": {
+    "reference_rows": 5000,
+    "current_rows": 5000,
+    "columns_checked": 23,
+    "drifted_columns_count": 0,
+    "drifted_columns_share": 0.0,
+    "tests_total": 24,
+    "tests_passed": 24,
+    "tests_failed": [],
+    "passed": true
+  },
+  "simulated_credit_stress": {
+    "reference_rows": 5000,
+    "current_rows": 5000,
+    "columns_checked": 23,
+    "drifted_columns_count": 5,
+    "drifted_columns_share": 0.2174,
+    "tests_total": 24,
+    "tests_passed": 19,
+    "tests_failed": [
+      "Value Drift for column AppliedAmount",
+      "Value Drift for column Interest",
+      "Value Drift for column IncomeTotal",
+      "Value Drift for column DebtToIncome",
+      "Value Drift for column FreeCash"
+    ],
+    "passed": false
+  },
+  "html_report": "reports/evidently_drift_report.html"
+}

@@ -1,0 +1,52 @@
+groups:
+  - name: riskscope_alerts
+    rules:
+      - alert: RiskScopeApiDown
+        expr: up{job="riskscope-api"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "RiskScope API is unreachable"
+          description: "Prometheus failed to scrape riskscope-api:8000/metrics for 1 minute."
+
+      - alert: RiskScopeHighPredictionLatency
+        expr: >
+          histogram_quantile(
+            0.95,
+            sum(rate(riskscope_prediction_latency_seconds_bucket[5m])) by (le)
+          ) > 0.5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "RiskScope p95 prediction latency above 500 ms"
+          description: "The 95th percentile inference latency on /predict exceeded 0.5s for 5 minutes."
+
+      - alert: RiskScopeHighErrorRate
+        expr: >
+          (
+            sum(rate(riskscope_http_requests_total{status_code=~"5.."}[5m]))
+            /
+            clamp_min(sum(rate(riskscope_http_requests_total[5m])), 1e-9)
+          ) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "RiskScope HTTP 5xx error rate above 5%"
+          description: "More than 5% of API requests returned a 5xx status code over the last 5 minutes."
+
+      - alert: RiskScopeHighRiskPredictionSpike
+        expr: >
+          (
+            sum(rate(riskscope_predictions_total{risk_level="High"}[15m]))
+            /
+            clamp_min(sum(rate(riskscope_predictions_total[15m])), 1e-9)
+          ) > 0.6
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Unusual share of High-risk predictions (>60%)"
+          description: "Potential prediction/target drift detected; inspect incoming loan features with Evidently."
