@@ -78,6 +78,10 @@ To obtain the dataset:
 - **CI/CD (`GitHub Actions`):**
   - [.github/workflows/ci.yml](.github/workflows/ci.yml): runs on pushes and PRs to `main` and `milestone-*`; executes `uv sync --frozen`, `ruff check .`, `pytest -v`, and verifies the `Dockerfile` builds via `docker/build-push-action`.
   - Tests requiring DVC-tracked binaries (`models/model.joblib`, `models/preprocessor.joblib`) are automatically skipped in CI when absent, while all unit, schema, validation, health, and metrics checks run.
+- **Cloud Deployment (`Render`):**
+  - [render.yaml](render.yaml): Render Blueprint (Docker runtime, free tier, `healthCheckPath: /health`, auto-deploy from `main`).
+  - `MODEL_BASE_URL` downloads `model.joblib` and `preprocessor.joblib` from the `v0.1.0` GitHub Release on startup when not mounted locally (keeping large/binary artifacts out of Git history).
+  - *Note on live URL:* Add your public Render URL here after completing the deployment (`https://<service>.onrender.com/gradio` and `/docs`).
 
 ## Project Organization
 

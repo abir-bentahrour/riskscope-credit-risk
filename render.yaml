@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: riskscope-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: MODEL_BASE_URL
+        value: https://github.com/abir-bentahrour/riskscope-credit-risk/releases/download/v0.1.0
