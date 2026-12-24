@@ -1,5 +1,7 @@
 from functools import lru_cache
+import os
 from typing import Literal
+import urllib.request
 
 from fastapi import FastAPI
 import joblib
@@ -55,9 +57,22 @@ class PredictionResponse(BaseModel):
     model_version: str
 
 
+def _ensure_model_artifacts() -> None:
+    """Download model artifacts from MODEL_BASE_URL if missing (e.g., cloud deploys)."""
+    base_url = os.getenv("MODEL_BASE_URL", "").rstrip("/")
+    if not base_url:
+        return
+    MODELS_DIR.mkdir(parents=True, exist_ok=True)
+    for filename in ("model.joblib", "preprocessor.joblib"):
+        dest = MODELS_DIR / filename
+        if not dest.exists():
+            urllib.request.urlretrieve(f"{base_url}/{filename}", dest)
+
+
 @lru_cache(maxsize=1)
 def load_artifacts():
     """Load shared preprocessor and best trained model once per process."""
+    _ensure_model_artifacts()
     preprocessor = joblib.load(MODELS_DIR / "preprocessor.joblib")
     model = joblib.load(MODELS_DIR / "model.joblib")
     return preprocessor, model
