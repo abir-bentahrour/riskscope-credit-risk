@@ -44,6 +44,16 @@ def test_health_endpoint():
     assert response.json()["status"] == "ok"
 
 
+def test_metrics_endpoint_exposes_prometheus_metrics():
+    client.get("/health")
+    response = client.get("/metrics")
+    assert response.status_code == 200
+    assert "text/plain" in response.headers["content-type"]
+    assert "riskscope_http_requests_total" in response.text
+    assert "riskscope_prediction_latency_seconds_bucket" in response.text
+    assert "riskscope_in_flight_requests" in response.text
+
+
 @pytest.mark.skipif(not MODEL_ARTIFACTS_EXIST, reason="DVC model artifacts not present in CI")
 def test_predict_endpoint_returns_valid_response():
     response = client.post("/predict", json=_valid_payload())

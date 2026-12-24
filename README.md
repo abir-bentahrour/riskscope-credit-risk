@@ -81,7 +81,28 @@ To obtain the dataset:
 - **Cloud Deployment (`Render`):**
   - [render.yaml](render.yaml): Render Blueprint (Docker runtime, free tier, `healthCheckPath: /health`, auto-deploy from `main`).
   - `MODEL_BASE_URL` downloads `model.joblib` and `preprocessor.joblib` from the `v0.1.0` GitHub Release on startup when not mounted locally (keeping large/binary artifacts out of Git history).
-  - *Note on live URL:* Add your public Render URL here after completing the deployment (`https://<service>.onrender.com/gradio` and `/docs`).
+  - **Live deployment:** `https://riskscope-api.onrender.com` ([`/health`](https://riskscope-api.onrender.com/health), [`/docs`](https://riskscope-api.onrender.com/docs), [`/gradio`](https://riskscope-api.onrender.com/gradio/)). *Note: Render's free tier spins down after inactivity (~50 s cold start).*
+
+### Milestone 6 — Monitoring
+- **Metrics & Alerting (`Prometheus`):**
+  - [riskscope/api.py](riskscope/api.py) exposes `GET /metrics` with `prometheus-client`: Counters (`riskscope_http_requests_total`, `riskscope_predictions_total{risk_level}`), Histograms (`riskscope_prediction_latency_seconds`, `riskscope_default_probability`), and Gauge (`riskscope_in_flight_requests`). *Note:* Histograms are used rather than Summaries because they are aggregatable across instances and Python's `prometheus_client` does not expose Summary quantiles.
+  - Scrape config ([monitoring/prometheus.yml](monitoring/prometheus.yml), `15s` interval) and 4 alert rules ([monitoring/alerts.yml](monitoring/alerts.yml): `RiskScopeApiDown`, `RiskScopeHighPredictionLatency` p95 > 500 ms, `RiskScopeHighErrorRate` 5xx > 5%, and `RiskScopeHighRiskPredictionSpike` > 60% `High` predictions as an early *prediction drift* signal).
+- **Dashboarding (`Grafana`):**
+  - Auto-provisioned 5-panel dashboard ([monitoring/grafana/dashboards/riskscope-overview.json](monitoring/grafana/dashboards/riskscope-overview.json)) following course best practices (≤ 5 graphs/console, units, Y-axis labels, legends, and descriptions; alerting handled in Prometheus, not on dashboards).
+  - Full local stack orchestrated via [compose.yaml](compose.yaml): `riskscope-api` (`:8000`), `mlflow` (`:5000`), `prometheus` (`:9090`), and `grafana` (`:3000`). Run locally: `docker compose up --build`.
+- **Load Testing (`Locust`):**
+  - [monitoring/locustfile.py](monitoring/locustfile.py) simulates concurrent users sending `GET /health` and `POST /predict` requests (alternating Low- and High-risk profiles).
+  - Local headless baseline (`10` users, spawn `2/s`, `15s`; [reports/locust_baseline_stats.csv](reports/locust_baseline_stats.csv)): `105` requests, `0%` errors, `8.40` req/s — `/health` p50 `7 ms` / p95 `34 ms`; `/predict` p50 `56 ms` / p95 `570 ms`.
+  - Run interactively: `uv run locust -f monitoring/locustfile.py --host http://127.0.0.1:8000` (UI at `http://localhost:8089`).
+- **Data Drift Monitoring (`Evidently`):**
+  - [riskscope/monitor_drift.py](riskscope/monitor_drift.py) runs `DataDriftPreset` (`include_tests=True`) comparing `5,000` rows of `train.csv` (reference) against `test.csv` (baseline) and a simulated credit-stress batch (`> 1,000` rows → normed Wasserstein / Jensen-Shannon distances, threshold `>= 0.1`).
+  - Summary tracked in [reports/evidently_drift_summary.json](reports/evidently_drift_summary.json):
+    - Baseline (`train` vs `test`): **`24/24` tests passed** (`0/23` drifted columns, `0.0%`).
+    - Simulated credit stress (`AppliedAmount`, `Interest`, `IncomeTotal`, `DebtToIncome`, `FreeCash`): **`19/24` tests passed** — detected **exactly all 5 drifted columns** (`5/23 = 21.74%`).
+  - *Compatibility note:* `evidently==0.7.23` fails to import with `pandas>=3` (`infer_dtype_from_object` removed), so `pandas<3` (`2.3.3`) is pinned in [pyproject.toml](pyproject.toml) (verified cleanly with Ruff, Pytest `14 passed`, and Great Expectations).
+  - Regenerate the interactive HTML report locally (`reports/evidently_drift_report.html`, git-ignored due to ~5 MB bundled Plotly assets): `python -m riskscope.monitor_drift`.
+- **External Availability Monitoring (`Better Stack`):**
+  - Recommended free-tier uptime monitor target: `https://riskscope-api.onrender.com/health` (10 monitors, 3-minute checks, email/Slack alerts, uptime/SLA tracking). *Note:* On Render's free tier, periodic external checks consume free monthly instance hours and prevent spin-down.
 
 ## Project Organization
 
@@ -98,6 +119,8 @@ To obtain the dataset:
 ├── docs               <- A default mkdocs project; see www.mkdocs.org for details
 │
 ├── models             <- Trained and serialized models, model predictions, or model summaries
+│
+├── monitoring         <- Prometheus config/alerts, Grafana provisioning/dashboard, Locust load test
 │
 ├── notebooks          <- Jupyter notebooks. Naming convention is a number (for ordering),
 │                         the creator's initials, and a short `-` delimited description, e.g.

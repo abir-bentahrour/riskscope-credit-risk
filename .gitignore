@@ -193,6 +193,10 @@ cython_debug/
 # MLflow local tracking store:
 mlflow.db
 mlruns/
+mlartifacts/
+
+# Generated large HTML monitoring report (regenerate via python -m riskscope.monitor_drift):
+reports/evidently_drift_report.html
 
 # PyPI configuration file
 .pypirc

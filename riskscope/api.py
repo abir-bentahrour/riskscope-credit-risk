@@ -1,11 +1,13 @@
 from functools import lru_cache
 import os
+import time
 from typing import Literal
 import urllib.request
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, Response
 import joblib
 import pandas as pd
+from prometheus_client import CONTENT_TYPE_LATEST, Counter, Gauge, Histogram, generate_latest
 from pydantic import BaseModel, Field
 from scipy import sparse
 
@@ -20,6 +22,55 @@ app = FastAPI(
     ),
     version="0.1.0",
 )
+
+# Prometheus metrics (Histogram chosen over Summary: aggregatable across instances
+# and prometheus_client exposes only _sum/_count for Summary in Python).
+HTTP_REQUESTS_TOTAL = Counter(
+    "riskscope_http_requests_total",
+    "Total HTTP requests handled by RiskScope API",
+    ["method", "endpoint", "status_code"],
+)
+PREDICTIONS_TOTAL = Counter(
+    "riskscope_predictions_total",
+    "Total credit risk predictions returned by risk level",
+    ["risk_level"],
+)
+PREDICTION_LATENCY_SECONDS = Histogram(
+    "riskscope_prediction_latency_seconds",
+    "Inference latency for /predict requests in seconds",
+    buckets=(0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0),
+)
+DEFAULT_PROBABILITY = Histogram(
+    "riskscope_default_probability",
+    "Distribution of predicted default probabilities",
+    buckets=(0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0),
+)
+IN_FLIGHT_REQUESTS = Gauge(
+    "riskscope_in_flight_requests",
+    "Number of HTTP requests currently being processed",
+)
+
+
+@app.middleware("http")
+async def record_prometheus_metrics(request: Request, call_next):
+    if request.url.path == "/metrics":
+        return await call_next(request)
+
+    IN_FLIGHT_REQUESTS.inc()
+    status_code = "500"
+    try:
+        response = await call_next(request)
+        status_code = str(response.status_code)
+        return response
+    finally:
+        route = request.scope.get("route")
+        endpoint = getattr(route, "path", "unmatched")
+        HTTP_REQUESTS_TOTAL.labels(
+            method=request.method,
+            endpoint=endpoint,
+            status_code=status_code,
+        ).inc()
+        IN_FLIGHT_REQUESTS.dec()
 
 
 class LoanApplication(BaseModel):
@@ -91,9 +142,16 @@ def health() -> dict[str, str]:
     return {"status": "ok", "service": "riskscope-api"}
 
 
+@app.get("/metrics")
+def metrics() -> Response:
+    """Expose Prometheus metrics in text exposition format."""
+    return Response(content=generate_latest(), media_type=CONTENT_TYPE_LATEST)
+
+
 @app.post("/predict", response_model=PredictionResponse)
 def predict(application: LoanApplication) -> PredictionResponse:
     """Synchronous `def` endpoint so FastAPI runs CPU-bound inference in a threadpool."""
+    start = time.perf_counter()
     preprocessor, model = load_artifacts()
     df = pd.DataFrame([application.model_dump()])
     X = preprocessor.transform(add_domain_ratios(df))
@@ -102,6 +160,12 @@ def predict(application: LoanApplication) -> PredictionResponse:
 
     prob = float(model.predict_proba(X)[0, 1])
     risk_level, recommendation = classify_risk(prob)
+    elapsed = time.perf_counter() - start
+
+    PREDICTION_LATENCY_SECONDS.observe(elapsed)
+    DEFAULT_PROBABILITY.observe(prob)
+    PREDICTIONS_TOTAL.labels(risk_level=risk_level).inc()
+
     return PredictionResponse(
         default_probability=round(prob, 4),
         risk_level=risk_level,
