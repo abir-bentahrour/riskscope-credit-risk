@@ -1,8 +1,13 @@
 from fastapi.testclient import TestClient
+import pytest
 
 from riskscope.api import app
+from riskscope.config import MODELS_DIR
 
 client = TestClient(app)
+MODEL_ARTIFACTS_EXIST = (MODELS_DIR / "model.joblib").exists() and (
+    MODELS_DIR / "preprocessor.joblib"
+).exists()
 
 
 def _valid_payload() -> dict:
@@ -39,6 +44,7 @@ def test_health_endpoint():
     assert response.json()["status"] == "ok"
 
 
+@pytest.mark.skipif(not MODEL_ARTIFACTS_EXIST, reason="DVC model artifacts not present in CI")
 def test_predict_endpoint_returns_valid_response():
     response = client.post("/predict", json=_valid_payload())
     assert response.status_code == 200
